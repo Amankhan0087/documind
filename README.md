@@ -2,7 +2,7 @@
 
 Upload PDFs or text files, ask questions in plain language, and get answers grounded in your documents with **source citations** (`[doc_name, p.N]`).
 
-An LLM agent decides which tool to use (search, summarize, quiz, optional web search). Retrieval runs on a **search engine written from scratch** — inverted index, BM25, vector search, min-heap top-k and an LRU cache — and is benchmarked against FAISS.
+An LLM agent decides which tool to use (search, summarize, quiz, optional web search). Retrieval runs on a **search engine written from scratch** with an inverted index, BM25, vector search, min-heap top-k, and an LRU cache, and is benchmarked against FAISS.
 
 | Area | What it shows |
 |---|---|
