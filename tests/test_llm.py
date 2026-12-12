@@ -1,4 +1,6 @@
 import json
+import os
+from pathlib import Path
 
 import httpx
 import pytest
@@ -6,8 +8,9 @@ import pytest
 from documind.config import Settings
 from documind.llm.base import LLMError
 from documind.llm.factory import get_llm_client
-from documind.llm.grok_client import GrokClient
+from documind.llm.groq_client import GroqClient
 from documind.llm.mistral_client import MistralClient
+from documind.net import repair_ssl_env
 
 
 def client_with(handler, **kwargs):
@@ -114,13 +117,18 @@ def test_malformed_response():
 def test_factory_selects_provider_and_validates():
     mistral = get_llm_client(Settings(llm_provider="mistral", mistral_api_key="k"))
     assert isinstance(mistral, MistralClient)
-    grok = get_llm_client(Settings(llm_provider="grok", xai_api_key="k", llm_model="some-model"))
-    assert isinstance(grok, GrokClient)
+    groq = get_llm_client(Settings(llm_provider="groq", groq_api_key="k"))
+    assert isinstance(groq, GroqClient)
+    assert groq.model == "openai/gpt-oss-20b"
     with pytest.raises(LLMError, match="MISTRAL_API_KEY"):
         get_llm_client(Settings(llm_provider="mistral"))
-    with pytest.raises(LLMError, match="XAI_API_KEY"):
-        get_llm_client(Settings(llm_provider="grok"))
-    with pytest.raises(LLMError, match="LLM_MODEL"):
-        get_llm_client(Settings(llm_provider="grok", xai_api_key="k"))
+    with pytest.raises(LLMError, match="GROQ_API_KEY"):
+        get_llm_client(Settings(llm_provider="groq"))
     with pytest.raises(LLMError, match="Unknown"):
         get_llm_client(Settings(llm_provider="other"))
+
+
+def test_stale_ssl_cert_file_is_repaired(monkeypatch, tmp_path):
+    monkeypatch.setenv("SSL_CERT_FILE", str(tmp_path / "missing.pem"))
+    repair_ssl_env()
+    assert Path(os.environ["SSL_CERT_FILE"]).is_file()

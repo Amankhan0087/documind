@@ -1,4 +1,4 @@
-"""Client for chat-completions style APIs (Mistral and xAI Grok both speak this)."""
+"""Client for chat-completions style APIs (Mistral and Groq both speak this)."""
 
 from __future__ import annotations
 

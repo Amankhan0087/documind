@@ -4,11 +4,22 @@ Upload PDFs or text files, ask questions in plain language, and get answers grou
 
 An LLM agent decides which tool to use (search, summarize, quiz, optional web search). Retrieval runs on a **search engine written from scratch** with an inverted index, BM25, vector search, min-heap top-k, and an LRU cache, and is benchmarked against FAISS.
 
-| Area | What it shows |
+![DocuMind answering a question with a cited source](docs/screenshot.png)
+
+## The problem
+
+Teams lose time searching long documents (policies, manuals, reports) and cannot easily check where an answer came from. General chatbots answer from memory and may make things up.
+
+## The solution
+
+DocuMind answers only from the documents you give it, shows the exact page behind each claim, and says so when the answer is not there.
+
+| Capability | What you get |
 |---|---|
-| Generative AI | Retrieval-augmented generation with grounded, cited answers |
-| Agentic AI | Function-calling loop with tools, a step limit and visible reasoning steps |
-| Data structures & algorithms | Hash map, min-heap, doubly linked list, BM25, cosine search, rank fusion |
+| Grounded answers | Retrieval-augmented generation with page-level citations |
+| Agent workflow | Search, summarize and quiz tools, with a step limit and visible steps |
+| Own search engine | Hybrid keyword and semantic retrieval with query caching, verified against FAISS |
+| Provider choice | Mistral or Groq, switched by configuration |
 
 ## Architecture
 
@@ -29,7 +40,7 @@ flowchart TD
         V --> K
     end
     I[Ingestion<br/>parse - chunk - embed] --> E
-    A -->|chat + tools| L[LLM: Mistral or Grok]
+    A -->|chat + tools| L[LLM: Mistral or Groq]
 ```
 
 ## Features
@@ -37,14 +48,14 @@ flowchart TD
 - **Hybrid retrieval**: BM25 keyword search + embedding similarity, merged with Reciprocal Rank Fusion.
 - **Hand-written data structures**: no `functools.lru_cache`, no `heapq`, no FAISS in the search path.
 - **Cited answers**: every claim points to `[document, page]`; if the documents don't contain the answer the agent says so.
-- **Swappable LLM**: Mistral by default, Grok via the xAI API. Switch with one environment variable.
+- **Swappable LLM**: Mistral by default, Groq as the second option. Switch with one environment variable.
 - **Safe by design**: tool errors are returned to the model instead of crashing; a hard step limit stops runaway loops; uploaded text is treated as data, not instructions.
 - **Duplicate-safe uploads**: files are hashed, so re-uploading the same document does nothing.
 - **Transparent UI**: expandable *Sources* and *Agent steps* panels, latency, and cache-hit indicator.
 
 ## Quick start
 
-Requires Python 3.11+ and an API key for [Mistral](https://console.mistral.ai) (default) or xAI Grok.
+Requires Python 3.11+ and an API key for [Mistral](https://console.mistral.ai) (default) or Groq.
 
 **Windows (PowerShell)**
 
@@ -101,12 +112,12 @@ All settings come from environment variables (see [`.env.example`](.env.example)
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `LLM_PROVIDER` | `mistral` | `mistral` or `grok` |
-| `LLM_MODEL` | *(empty)* | Chat model name. Mistral falls back to `mistral-small-latest`; Grok requires one |
-| `MISTRAL_API_KEY` / `XAI_API_KEY` | | Provider API keys |
+| `LLM_PROVIDER` | `mistral` | `mistral` or `groq` |
+| `LLM_MODEL` | *(empty)* | Chat model name. Mistral falls back to `mistral-small-latest`; Groq falls back to `openai/gpt-oss-20b` |
+| `MISTRAL_API_KEY` / `GROQ_API_KEY` | | Provider API keys |
 | `EMBEDDING_BACKEND` | `auto` | `auto`, `sentence-transformers` or `hashing` (offline fallback) |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Local embedding model |
-| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `80` | Words per chunk / shared words between chunks |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `180` / `30` | Words per chunk / shared words between chunks |
 | `TOP_K` | `5` | Passages returned per search |
 | `CACHE_CAPACITY` | `128` | Entries in the query LRU cache |
 | `MAX_AGENT_STEPS` | `5` | Tool-calling rounds before the agent must answer |
@@ -139,7 +150,7 @@ src/documind/
   ingestion/                loader, chunker, embedder, pipeline
   retrieval/                tokenizer, inverted index, BM25, vector store,
                             top-k heap, LRU cache, hybrid fusion, engine
-  llm/                      LLMClient interface, Mistral and Grok clients
+  llm/                      LLMClient interface, Mistral and Groq clients
   agent/                    tools, prompts, tool-calling loop
   evaluation/               labelled questions, metrics, benchmark script
 tests/                      pytest suite (LLM calls are mocked)
@@ -174,8 +185,8 @@ Headline findings (MiniLM embeddings, sample corpus):
 | Problem | Fix |
 |---|---|
 | `MISTRAL_API_KEY is not set` | Create `.env` from `.env.example` and add the key, then restart the app. |
-| Grok: `Set LLM_MODEL...` | Grok needs an explicit model name. Copy one from the xAI console into `LLM_MODEL`. |
-| `FileNotFoundError` while downloading the embedding model | `SSL_CERT_FILE` points to a missing file. In PowerShell: `$env:SSL_CERT_FILE = (python -c "import certifi;print(certifi.where())")`, or set `EMBEDDING_BACKEND=hashing`. |
+| Model not found | Provider model lists change. Set `LLM_MODEL` to a model your account lists, or leave it empty for the default. |
+| `FileNotFoundError` while downloading the embedding model | A broken `SSL_CERT_FILE` is repaired automatically by the app. If a download still fails (proxy, offline), set `EMBEDDING_BACKEND=hashing`. |
 | `ModuleNotFoundError: documind` when running scripts | Run from the project root with `$env:PYTHONPATH = "src"` (PowerShell) or `PYTHONPATH=src` (bash). The app and `pytest` set this up automatically. |
 | PDF rejected: "no extractable text" | The PDF is scanned images. OCR is not supported; use a PDF with a text layer. |
 | Slow first answer | The embedding model loads once per session; later questions are faster, and repeated ones come from the cache. |
@@ -195,3 +206,7 @@ Headline findings (MiniLM embeddings, sample corpus):
 - Multi-document comparison tools
 - Streaming responses
 - Stronger prompt-injection defences for uploaded content
+
+## Author
+
+Designed and developed by **Aman Khan** ([@Amankhan0087](https://github.com/Amankhan0087)).
