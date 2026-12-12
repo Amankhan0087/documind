@@ -12,7 +12,7 @@ import streamlit as st  # noqa: E402
 
 from documind.agent import Agent, ToolRegistry  # noqa: E402
 from documind.config import load_settings  # noqa: E402
-from documind.ingestion.embedder import get_embedder  # noqa: E402
+from documind.ingestion.embedder import BackgroundEmbedder, get_embedder  # noqa: E402
 from documind.ingestion.loader import DocumentLoadError  # noqa: E402
 from documind.ingestion.pipeline import ingest_bytes  # noqa: E402
 from documind.llm import LLMError, get_llm_client  # noqa: E402
@@ -22,9 +22,10 @@ from documind.retrieval.engine import RetrievalEngine  # noqa: E402
 st.set_page_config(page_title="DocuMind", page_icon="📄", layout="wide")
 
 
-@st.cache_resource(show_spinner="Loading embedding model...")
-def _embedder(model: str, backend: str):
-    return get_embedder(model, backend)
+@st.cache_resource(show_spinner=False)
+def _embedder(model: str, backend: str) -> BackgroundEmbedder:
+    """Start loading once per server; the page renders without waiting."""
+    return BackgroundEmbedder(lambda: get_embedder(model, backend))
 
 
 def _engine(settings) -> RetrievalEngine:
@@ -64,7 +65,10 @@ def main() -> None:
         )
         for upload in uploads or []:
             try:
-                with st.spinner(f"Indexing {upload.name}..."):
+                label = f"Indexing {upload.name}..."
+                if not engine.embedder.ready:
+                    label = "Search model is still loading (up to a minute), then indexing..."
+                with st.spinner(label):
                     result = ingest_bytes(
                         engine,
                         upload.name,
@@ -74,7 +78,7 @@ def main() -> None:
                     )
                 if result.status == "added":
                     st.toast(f"Indexed {upload.name} ({result.chunks} chunks)")
-            except DocumentLoadError as exc:
+            except (DocumentLoadError, RuntimeError) as exc:
                 st.error(str(exc))
 
         docs = engine.documents()
@@ -94,7 +98,7 @@ def main() -> None:
             engine.clear()
             st.session_state.messages = []
             st.rerun()
-        st.caption(f"Embedder: {engine.embedder.name}")
+        st.caption(f"Search model: {engine.embedder.name}")
 
     st.header("Chat with your documents")
     for message in st.session_state.messages:

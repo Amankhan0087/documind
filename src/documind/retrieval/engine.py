@@ -38,7 +38,7 @@ class RetrievalEngine:
         self.embedder = embedder
         self._index = InvertedIndex()
         self._bm25 = BM25(self._index)
-        self._vectors = VectorStore(embedder.dim)
+        self._vectors: VectorStore | None = None  # created on first add
         self._chunks: dict[int, Chunk] = {}
         self._doc_hashes: dict[str, str] = {}
         self._next_id = 0
@@ -65,6 +65,8 @@ class RetrievalEngine:
             new_chunks.append(Chunk(self._next_id, doc_name, page, text))
             self._next_id += 1
         vectors = self.embedder.embed([c.text for c in new_chunks])
+        if self._vectors is None:
+            self._vectors = VectorStore(vectors.shape[1])
         self._vectors.add([c.id for c in new_chunks], vectors)
         for chunk in new_chunks:
             self._chunks[chunk.id] = chunk
@@ -76,7 +78,7 @@ class RetrievalEngine:
 
     def clear(self) -> None:
         self._index.clear()
-        self._vectors.clear()
+        self._vectors = None
         self._chunks.clear()
         self._doc_hashes.clear()
         self._cache.clear()
@@ -121,7 +123,7 @@ class RetrievalEngine:
         pool = max(k * _CANDIDATE_FACTOR, _MIN_CANDIDATES)
         bm25_hits = self._bm25.search(tokenize(query), pool if mode == "hybrid" else k)
         vector_hits: list[tuple[int, float]] = []
-        if mode in ("vector", "hybrid"):
+        if mode in ("vector", "hybrid") and self._vectors is not None:
             query_vec = self.embedder.embed([query])[0]
             vector_hits = self._vectors.search(query_vec, pool if mode == "hybrid" else k)
 

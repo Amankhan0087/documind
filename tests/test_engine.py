@@ -1,6 +1,8 @@
+import threading
+
 import pytest
 
-from documind.ingestion.embedder import HashingEmbedder
+from documind.ingestion.embedder import BackgroundEmbedder, HashingEmbedder
 from documind.ingestion.loader import DocumentLoadError, load_document, load_text
 from documind.ingestion.pipeline import ingest_bytes
 from documind.retrieval.engine import RetrievalEngine
@@ -72,3 +74,28 @@ def test_loader_pages_and_errors():
         load_document("file.docx", b"x")
     with pytest.raises(DocumentLoadError):
         load_document("broken.pdf", b"not a pdf")
+
+
+def test_background_embedder_does_not_block_engine_creation():
+    release = threading.Event()
+
+    def slow_factory():
+        release.wait(5)
+        return HashingEmbedder()
+
+    embedder = BackgroundEmbedder(slow_factory)
+    eng = RetrievalEngine(embedder)  # must return while the model is still loading
+    assert not embedder.ready
+    assert eng.search("anything").results == []
+    release.set()
+    eng.add_chunks("a.txt", [(1, "a heap is a tree")])
+    assert embedder.ready and embedder.name == "hashing"
+    assert eng.search("heap").results
+
+
+def test_background_embedder_reports_load_failure():
+    def broken():
+        raise OSError("no model")
+
+    with pytest.raises(RuntimeError, match="no model"):
+        BackgroundEmbedder(broken).embed(["x"])

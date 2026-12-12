@@ -9,9 +9,10 @@ from __future__ import annotations
 
 import logging
 import math
+import threading
 import zlib
 from abc import ABC, abstractmethod
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 
@@ -71,7 +72,10 @@ class SentenceTransformerEmbedder(Embedder):
         from sentence_transformers import SentenceTransformer  # heavy, imported lazily
 
         self.name = model_name
-        self._model = SentenceTransformer(model_name)
+        try:  # use the downloaded copy without asking the Hub for updates
+            self._model = SentenceTransformer(model_name, local_files_only=True)
+        except Exception:  # not cached yet: download it once
+            self._model = SentenceTransformer(model_name)
         get_dim = getattr(
             self._model,
             "get_embedding_dimension",
@@ -88,6 +92,48 @@ class SentenceTransformerEmbedder(Embedder):
             list(texts), normalize_embeddings=True, show_progress_bar=False
         )
         return np.asarray(vectors, dtype=np.float32)
+
+
+class BackgroundEmbedder(Embedder):
+    """Builds the real embedder in a background thread.
+
+    Importing ``sentence-transformers`` can take close to a minute, so the UI
+    should not wait for it. ``dim``, ``embed`` and ``name`` delegate to the real
+    embedder; ``dim`` and ``embed`` block until it is ready.
+    """
+
+    def __init__(self, factory: Callable[[], Embedder]) -> None:
+        self._inner: Embedder | None = None
+        self._error: Exception | None = None
+        self._thread = threading.Thread(target=self._load, args=(factory,), daemon=True)
+        self._thread.start()
+
+    def _load(self, factory: Callable[[], Embedder]) -> None:
+        try:
+            self._inner = factory()
+        except Exception as exc:  # re-raised in the caller's thread
+            self._error = exc
+
+    @property
+    def ready(self) -> bool:
+        return not self._thread.is_alive()
+
+    @property
+    def name(self) -> str:  # type: ignore[override]
+        return self._inner.name if self._inner else "loading in background..."
+
+    def _wait(self) -> Embedder:
+        self._thread.join()
+        if self._inner is None:
+            raise RuntimeError(f"Embedding model failed to load: {self._error}")
+        return self._inner
+
+    @property
+    def dim(self) -> int:
+        return self._wait().dim
+
+    def embed(self, texts: Sequence[str]) -> np.ndarray:
+        return self._wait().embed(texts)
 
 
 def get_embedder(model_name: str, backend: str = "auto") -> Embedder:
