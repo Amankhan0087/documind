@@ -1,0 +1,152 @@
+# DocuMind — Agentic RAG Assistant with a Custom Retrieval Engine
+
+Upload PDFs or text files, ask questions in plain language, and get answers grounded in your documents with **source citations** (`[doc_name, p.N]`).
+
+An LLM agent decides which tool to use (search, summarize, quiz, optional web search). Retrieval runs on a **search engine written from scratch** — inverted index, BM25, vector search, min-heap top-k and an LRU cache — and is benchmarked against FAISS.
+
+| Area | What it shows |
+|---|---|
+| Generative AI | Retrieval-augmented generation with grounded, cited answers |
+| Agentic AI | Function-calling loop with tools, a step limit and visible reasoning steps |
+| Data structures & algorithms | Hash map, min-heap, doubly linked list, BM25, cosine search, rank fusion |
+
+## Architecture
+
+```mermaid
+flowchart TD
+    UI[Streamlit UI] -->|question| A[Agent loop<br/>LLM picks a tool]
+    A --> T1[search_documents]
+    A --> T2[summarize_document]
+    A --> T3[generate_quiz]
+    A --> T4[web_search - optional]
+    T1 --> E
+    T3 --> E
+    subgraph E[Custom retrieval engine]
+        C[LRU cache] --> H[Hybrid fusion - RRF]
+        H --> B[BM25 over inverted index]
+        H --> V[Cosine vector search]
+        B --> K[Min-heap top-k]
+        V --> K
+    end
+    I[Ingestion<br/>parse - chunk - embed] --> E
+    A -->|chat + tools| L[LLM: Mistral or Grok]
+```
+
+## Features
+
+- **Hybrid retrieval**: BM25 keyword search + embedding similarity, merged with Reciprocal Rank Fusion.
+- **Hand-written data structures**: no `functools.lru_cache`, no `heapq`, no FAISS in the search path.
+- **Cited answers**: every claim points to `[document, page]`; if the documents don't contain the answer the agent says so.
+- **Swappable LLM**: Mistral by default, Grok via the xAI API. Switch with one environment variable.
+- **Safe by design**: tool errors are returned to the model instead of crashing; a hard step limit stops runaway loops; uploaded text is treated as data, not instructions.
+- **Duplicate-safe uploads**: files are hashed, so re-uploading the same document does nothing.
+- **Transparent UI**: expandable *Sources* and *Agent steps* panels, latency, and cache-hit indicator.
+
+## Quick start
+
+Requires Python 3.11+.
+
+```bash
+git clone https://github.com/Amankhan0087/documind.git
+cd documind
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+
+cp .env.example .env        # then add your MISTRAL_API_KEY (or XAI_API_KEY)
+streamlit run app.py
+```
+
+Open http://localhost:8501, upload the files in `data/sample_docs/` (or your own PDFs), and start asking questions.
+
+### Docker
+
+```bash
+docker build -t documind .
+docker run --rm -p 8501:8501 --env-file .env documind
+```
+
+## Configuration
+
+All settings come from environment variables (see [`.env.example`](.env.example)).
+
+| Variable | Default | Meaning |
+|---|---|---|
+| `LLM_PROVIDER` | `mistral` | `mistral` or `grok` |
+| `LLM_MODEL` | *(empty)* | Chat model name. Mistral falls back to `mistral-small-latest`; Grok requires one |
+| `MISTRAL_API_KEY` / `XAI_API_KEY` | | Provider API keys |
+| `EMBEDDING_BACKEND` | `auto` | `auto`, `sentence-transformers` or `hashing` (offline fallback) |
+| `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | Local embedding model |
+| `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `80` | Words per chunk / shared words between chunks |
+| `TOP_K` | `5` | Passages returned per search |
+| `CACHE_CAPACITY` | `128` | Entries in the query LRU cache |
+| `MAX_AGENT_STEPS` | `5` | Tool-calling rounds before the agent must answer |
+| `SEARCH_API_KEY` | | Optional [Tavily](https://tavily.com) key; enables `web_search` |
+
+Model names are never hard-coded: check your provider's console for the names available to your account.
+
+## How it works
+
+1. **Ingest**: PDF/TXT → per-page text → sentence-aware overlapping chunks → embeddings. Each chunk keeps `{document, page}` for citations.
+2. **Index**: chunks go into an inverted index (`dict[term, dict[chunk_id, tf]]`) and a normalised vector matrix.
+3. **Retrieve**: BM25 and cosine rankings are merged with RRF; a size-*k* min-heap selects the top results in O(n log k); an LRU cache answers repeated queries in O(1).
+4. **Agent**: the model receives tool schemas, calls `search_documents`, reads the passages, and writes a cited answer.
+
+| Component | File | Complexity |
+|---|---|---|
+| LRU cache (hash map + doubly linked list) | `retrieval/lru_cache.py` | get/put O(1) |
+| Min-heap and top-k | `retrieval/topk.py` | O(n log k) |
+| Inverted index | `retrieval/inverted_index.py` | add O(L), lookup O(1) |
+| BM25 | `retrieval/bm25.py` | O(sum of query-term postings) |
+| Cosine vector search | `retrieval/vector_store.py` | O(n·d) + O(n log k) |
+| Reciprocal rank fusion | `retrieval/hybrid.py` | O(m log m) |
+
+## Project structure
+
+```
+app.py                      Streamlit UI
+src/documind/
+  config.py                 Settings from the environment
+  ingestion/                loader, chunker, embedder, pipeline
+  retrieval/                tokenizer, inverted index, BM25, vector store,
+                            top-k heap, LRU cache, hybrid fusion, engine
+  llm/                      LLMClient interface, Mistral and Grok clients
+  agent/                    tools, prompts, tool-calling loop
+  evaluation/               labelled questions, metrics, benchmark script
+tests/                      pytest suite (LLM calls are mocked)
+data/sample_docs/           demo documents
+docs/benchmark_results.md   benchmark output
+```
+
+## Testing
+
+```bash
+pytest          # unit tests: data structures, chunker, engine, agent, LLM client
+ruff check .    # lint
+```
+
+The agent and LLM-client tests use mocked responses, so the suite runs offline and needs no API key.
+
+## Evaluation
+
+```bash
+python -m documind.evaluation.benchmark --output docs/benchmark_results.md
+```
+
+The script measures Recall@k and MRR for BM25 vs vector vs hybrid retrieval on 21 labelled questions, and compares the custom vector store with FAISS (`pip install faiss-cpu`) at several corpus sizes. Results and analysis: [docs/benchmark_results.md](docs/benchmark_results.md).
+
+## Limitations
+
+- The in-memory index is rebuilt each session; nothing is persisted.
+- Vector search is exact (O(n)), which is fine for thousands of chunks but not millions; FAISS/HNSW is the right tool at that scale.
+- Scanned PDFs without a text layer are rejected (no OCR).
+- The offline `hashing` embedder only captures word overlap, not meaning; use `sentence-transformers` for real semantic search.
+- The "I don't know" behaviour depends on the model following the system prompt.
+
+## Future work
+
+- Cross-encoder re-ranking
+- Persistent index storage
+- Multi-document comparison tools
+- Streaming responses
+- Stronger prompt-injection defences for uploaded content
