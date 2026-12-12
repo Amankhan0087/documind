@@ -174,7 +174,7 @@ def render_markdown(
         ]
         for r in scaling:
             lines.append(f"| {r['n']:,} | {r['custom_ms']:.2f} |")
-    lines.append("")
+    lines += ["", "See [benchmark_analysis.md](benchmark_analysis.md) for interpretation.", ""]
     return "\n".join(lines)
 
 

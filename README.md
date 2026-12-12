@@ -133,7 +133,12 @@ The agent and LLM-client tests use mocked responses, so the suite runs offline a
 python -m documind.evaluation.benchmark --output docs/benchmark_results.md
 ```
 
-The script measures Recall@k and MRR for BM25 vs vector vs hybrid retrieval on 21 labelled questions, and compares the custom vector store with FAISS (`pip install faiss-cpu`) at several corpus sizes. Results and analysis: [docs/benchmark_results.md](docs/benchmark_results.md).
+The script measures Recall@k and MRR for BM25 vs vector vs hybrid retrieval on 21 labelled questions, and compares the custom vector store with FAISS (`pip install faiss-cpu`) at several corpus sizes. Results: [docs/benchmark_results.md](docs/benchmark_results.md). Analysis: [docs/benchmark_analysis.md](docs/benchmark_analysis.md).
+
+Headline findings (MiniLM embeddings, sample corpus):
+
+- The custom vector store returns **identical top-10 results to FAISS** `IndexFlatIP`, but is 2–6x slower because the top-k loop runs in Python.
+- All retrieval modes reach Recall@1 = 1.00 on the small sample set, so it does not separate them; with the offline hashing embedder hybrid (0.95) beats vector-only (0.86). A harder, paraphrased evaluation set is the next step.
 
 ## Limitations
 
