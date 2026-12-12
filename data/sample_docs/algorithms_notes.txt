@@ -1,0 +1,11 @@
+Algorithms Notes: Sorting and Searching
+
+Merge sort divides the array into halves, sorts each half recursively and merges them, giving O(n log n) time in every case but needing O(n) extra space. Quick sort picks a pivot and partitions the array around it; its average time is O(n log n) but the worst case is O(n^2) when pivots are chosen badly. Insertion sort is O(n^2) but efficient for small or nearly sorted arrays. Binary search finds a value in a sorted array by repeatedly halving the search range, which takes O(log n) time. It requires random access and a sorted input.
+[[page]]
+Algorithms Notes: Graph Algorithms
+
+A graph is a set of vertices connected by edges and is stored as an adjacency list or an adjacency matrix. Breadth-first search (BFS) explores vertices level by level using a queue and finds the shortest path in an unweighted graph. Depth-first search (DFS) goes as deep as possible using a stack or recursion, and is used for cycle detection and topological sort. Dijkstra's algorithm finds shortest paths from a source in a graph with non-negative edge weights by repeatedly taking the closest unvisited vertex from a priority queue; with a binary heap it runs in O((V + E) log V). A* search improves Dijkstra with a heuristic estimate of the remaining distance to the goal. A topological sort orders the nodes of a directed acyclic graph so that every edge goes from earlier to later.
+[[page]]
+Algorithms Notes: Dynamic Programming and Caching
+
+Dynamic programming solves problems with overlapping subproblems and optimal substructure by storing results of smaller problems. Memoization caches results top-down, while tabulation fills a table bottom-up. The longest common subsequence problem and the edit distance between two strings are classic examples; edit distance counts the minimum insertions, deletions and substitutions needed to turn one string into another. The knapsack problem chooses items to maximize value within a weight limit. An LRU cache evicts the least recently used entry when it is full. It is built from a hash map for O(1) lookup and a doubly linked list that keeps entries ordered by recency, so both get and put run in O(1).

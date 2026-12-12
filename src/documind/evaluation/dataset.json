@@ -1,0 +1,23 @@
+[
+  {"question": "What is the time complexity of inserting at the head of a singly linked list?", "doc": "data_structures_notes.txt", "page": 1},
+  {"question": "Why is inserting in the middle of an array slow?", "doc": "data_structures_notes.txt", "page": 1},
+  {"question": "What does LIFO mean for a stack and what is a stack used for?", "doc": "data_structures_notes.txt", "page": 2},
+  {"question": "How are hash table collisions handled?", "doc": "data_structures_notes.txt", "page": 2},
+  {"question": "How do you find the k largest items in a stream efficiently?", "doc": "data_structures_notes.txt", "page": 3},
+  {"question": "Which trees stop a binary search tree from degrading into a linked list?", "doc": "data_structures_notes.txt", "page": 3},
+  {"question": "Which data structure supports fast prefix search on strings?", "doc": "data_structures_notes.txt", "page": 3},
+  {"question": "What is the worst case of quick sort?", "doc": "algorithms_notes.txt", "page": 1},
+  {"question": "What does binary search require from its input?", "doc": "algorithms_notes.txt", "page": 1},
+  {"question": "Which algorithm finds the shortest path in an unweighted graph?", "doc": "algorithms_notes.txt", "page": 2},
+  {"question": "How does Dijkstra's algorithm choose the next vertex?", "doc": "algorithms_notes.txt", "page": 2},
+  {"question": "What does a topological sort do?", "doc": "algorithms_notes.txt", "page": 2},
+  {"question": "What is the difference between memoization and tabulation?", "doc": "algorithms_notes.txt", "page": 3},
+  {"question": "How is an LRU cache built to get O(1) operations?", "doc": "algorithms_notes.txt", "page": 3},
+  {"question": "What does edit distance count?", "doc": "algorithms_notes.txt", "page": 3},
+  {"question": "What is cosine similarity used for?", "doc": "ai_retrieval_notes.txt", "page": 1},
+  {"question": "Why use approximate nearest neighbor search such as HNSW?", "doc": "ai_retrieval_notes.txt", "page": 1},
+  {"question": "How does reciprocal rank fusion combine two rankings?", "doc": "ai_retrieval_notes.txt", "page": 2},
+  {"question": "Why is keyword search not enough on its own?", "doc": "ai_retrieval_notes.txt", "page": 2},
+  {"question": "What is prompt injection and how should text in uploaded documents be treated?", "doc": "ai_retrieval_notes.txt", "page": 3},
+  {"question": "What stops an agent from looping forever?", "doc": "ai_retrieval_notes.txt", "page": 3}
+]

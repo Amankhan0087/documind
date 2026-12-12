@@ -1,0 +1,11 @@
+Data Structures Notes: Arrays, Linked Lists and Hashing
+
+An array stores elements in contiguous memory, so reading an element by index takes constant time, O(1). Inserting or deleting in the middle of an array is slow, O(n), because later elements must be shifted. A linked list stores each element in a node that holds a pointer to the next node. Inserting at the head of a singly linked list takes O(1), but finding an element requires walking the list, which is O(n). A doubly linked list keeps pointers to both the previous and next node, which allows removal of a known node in O(1) time. Linked lists use extra memory for pointers and have poor cache locality compared with arrays.
+[[page]]
+Data Structures Notes: Stacks, Queues and Hash Tables
+
+A stack is a last-in, first-out (LIFO) structure with push and pop operations in O(1). Stacks power undo features, expression evaluation and function call management. A queue is first-in, first-out (FIFO) with enqueue and dequeue operations. A hash table maps keys to values by applying a hash function to compute a bucket index. Average lookup, insert and delete cost O(1). When two keys land in the same bucket a collision occurs, handled by chaining or open addressing. If the load factor grows too high, the table is resized and rehashed to keep operations fast. Hash tables do not keep keys in sorted order.
+[[page]]
+Data Structures Notes: Heaps and Trees
+
+A binary heap is a complete binary tree stored in an array where each parent is smaller than its children in a min-heap. Inserting an element uses sift-up and removing the minimum uses sift-down, both O(log n). Heaps implement priority queues. To find the k largest items in a stream, keep a min-heap of size k, which costs O(n log k) instead of sorting everything. A binary search tree keeps smaller keys on the left and larger keys on the right, giving O(log n) search when balanced. Self-balancing trees such as AVL trees and red-black trees prevent the tree from degrading into a linked list. A trie stores strings character by character and supports fast prefix search.

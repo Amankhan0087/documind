@@ -6,12 +6,12 @@ from documind.ingestion.pipeline import ingest_bytes
 from documind.retrieval.engine import RetrievalEngine
 
 DOC = (
-    "A min-heap keeps the smallest element at the root and supports priority queues.\n"
-    "[[page]]\n"
-    "Dijkstra finds shortest paths in a weighted graph using a priority queue.\n"
-    "[[page]]\n"
-    "A trie stores strings character by character for fast prefix search."
-).encode()
+    b"A min-heap keeps the smallest element at the root and supports priority queues.\n"
+    b"[[page]]\n"
+    b"Dijkstra finds shortest paths in a weighted graph using a priority queue.\n"
+    b"[[page]]\n"
+    b"A trie stores strings character by character for fast prefix search."
+)
 
 
 @pytest.fixture

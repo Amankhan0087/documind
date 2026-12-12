@@ -50,7 +50,9 @@ def load_settings() -> Settings:
         xai_api_key=os.getenv("XAI_API_KEY", "").strip(),
         xai_base_url=os.getenv("XAI_BASE_URL", defaults.xai_base_url).strip(),
         embedding_model=os.getenv("EMBEDDING_MODEL", defaults.embedding_model).strip(),
-        embedding_backend=os.getenv("EMBEDDING_BACKEND", defaults.embedding_backend).strip().lower(),
+        embedding_backend=os.getenv(
+            "EMBEDDING_BACKEND", defaults.embedding_backend
+        ).strip().lower(),
         chunk_size=_int("CHUNK_SIZE", defaults.chunk_size),
         chunk_overlap=_int("CHUNK_OVERLAP", defaults.chunk_overlap),
         top_k=_int("TOP_K", defaults.top_k),

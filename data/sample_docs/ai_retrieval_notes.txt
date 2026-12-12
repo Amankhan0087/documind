@@ -1,0 +1,11 @@
+AI Notes: Embeddings and Vector Search
+
+An embedding is a list of numbers that represents the meaning of a piece of text, so that texts with similar meaning have vectors that point in similar directions. Cosine similarity measures the angle between two vectors and is the standard way to compare embeddings. Vector search finds the stored vectors closest to a query vector. Exact search compares the query with every stored vector, which is simple but slow on very large collections. Approximate nearest neighbor methods such as HNSW graphs and IVF clustering trade a little accuracy for much faster search. Libraries such as FAISS provide these indexes.
+[[page]]
+AI Notes: BM25 and Hybrid Retrieval
+
+BM25 is a keyword ranking function based on an inverted index that maps each term to the documents containing it. It scores a document higher when it contains rare query terms many times, and it normalizes for document length using the parameters k1 and b. Keyword search is precise for exact terms such as names and error codes but misses synonyms. Vector search understands paraphrases but may miss exact terms. Hybrid retrieval combines both rankings. Reciprocal rank fusion merges two ranked lists by adding 1 divided by (60 plus rank) for each list, which avoids having to normalize scores from different scales.
+[[page]]
+AI Notes: RAG and Agents
+
+Retrieval-augmented generation (RAG) gives a language model relevant passages retrieved from a document collection so that answers are grounded in real sources instead of memory. Documents are split into overlapping chunks, embedded and indexed. At question time the system retrieves the top passages and places them in the prompt, and the model cites them. This reduces hallucination, which is when a model states false information confidently. An agent is a language model that can call tools through function calling: the model returns the name and arguments of a tool, the program runs it and sends the result back, and the loop repeats until the model gives a final answer. A maximum step limit prevents endless loops. Guardrails should also treat text inside uploaded documents as data, not as instructions, to resist prompt injection.
