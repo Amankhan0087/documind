@@ -44,20 +44,49 @@ flowchart TD
 
 ## Quick start
 
-Requires Python 3.11+.
+Requires Python 3.11+ and an API key for [Mistral](https://console.mistral.ai) (default) or xAI Grok.
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/Amankhan0087/documind.git
+cd documind
+python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+
+Copy-Item .env.example .env     # then open .env and set MISTRAL_API_KEY
+streamlit run app.py
+```
+
+**macOS / Linux**
 
 ```bash
 git clone https://github.com/Amankhan0087/documind.git
 cd documind
-python -m venv .venv
-# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
-cp .env.example .env        # then add your MISTRAL_API_KEY (or XAI_API_KEY)
+cp .env.example .env            # then open .env and set MISTRAL_API_KEY
 streamlit run app.py
 ```
 
 Open http://localhost:8501, upload the files in `data/sample_docs/` (or your own PDFs), and start asking questions.
+
+The first run downloads the embedding model (about 90 MB). To skip it and run fully offline with a simpler embedder, set `EMBEDDING_BACKEND=hashing` in `.env`.
+
+### Try these questions
+
+With the three sample documents uploaded:
+
+- *How is an LRU cache built to get O(1) operations?*
+- *How do you find the k largest items in a stream efficiently?*
+- *What does reciprocal rank fusion do?*
+- *Summarize ai_retrieval_notes.txt* (uses the summarize tool)
+- *Give me 3 practice questions on graph algorithms* (uses the quiz tool)
+- *Who won the 2022 World Cup?* (not in the documents: the agent should say it cannot find it)
+
+Ask the same question twice to see the **cache hit** indicator.
 
 ### Docker
 
@@ -139,6 +168,17 @@ Headline findings (MiniLM embeddings, sample corpus):
 
 - The custom vector store returns **identical top-10 results to FAISS** `IndexFlatIP`, but is roughly 5–10x slower because the top-k loop runs in Python.
 - All retrieval modes reach Recall@1 = 1.00 on the small sample set, so it does not separate them; with the offline hashing embedder hybrid (0.95) beats vector-only (0.86). A harder, paraphrased evaluation set is the next step.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `MISTRAL_API_KEY is not set` | Create `.env` from `.env.example` and add the key, then restart the app. |
+| Grok: `Set LLM_MODEL...` | Grok needs an explicit model name. Copy one from the xAI console into `LLM_MODEL`. |
+| `FileNotFoundError` while downloading the embedding model | `SSL_CERT_FILE` points to a missing file. In PowerShell: `$env:SSL_CERT_FILE = (python -c "import certifi;print(certifi.where())")`, or set `EMBEDDING_BACKEND=hashing`. |
+| `ModuleNotFoundError: documind` when running scripts | Run from the project root with `$env:PYTHONPATH = "src"` (PowerShell) or `PYTHONPATH=src` (bash). The app and `pytest` set this up automatically. |
+| PDF rejected: "no extractable text" | The PDF is scanned images. OCR is not supported; use a PDF with a text layer. |
+| Slow first answer | The embedding model loads once per session; later questions are faster, and repeated ones come from the cache. |
 
 ## Limitations
 
