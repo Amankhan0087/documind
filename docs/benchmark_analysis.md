@@ -11,10 +11,10 @@ Numbers are in [benchmark_results.md](benchmark_results.md) (embedder `all-MiniL
 ## Speed of the vector store
 
 - The custom store returns the **same top-10 as FAISS `IndexFlatIP`** (agreement 1.00 at every size), so it is correct.
-- It is about **2x slower at 1,000 vectors and 5–6x slower at 50,000** (122 ms vs 21 ms). Both are O(n·d); FAISS wins on constant factors (SIMD, no Python loop). Our top-k step iterates over every score in Python to feed the heap, which is the dominant cost at large n.
+- It is **roughly 5x to 10x slower** than FAISS across the sizes tested (for example 157 ms vs 14 ms at 50,000 vectors in the run recorded in the results file). Both are O(n·d); FAISS wins on constant factors (SIMD, no Python loop). Our top-k step iterates over every score in Python to feed the heap, which dominates at large n. Absolute timings vary noticeably between runs on a laptop, so compare the ratio, not the exact milliseconds.
 - For small personal corpora (thousands of chunks) the difference is a few milliseconds. For millions of chunks, an approximate index (HNSW/IVF) is the right tool, as noted in the README.
 
 ## Where the time goes in a hybrid query
 
 - BM25 takes ~0.2 ms (it only touches the postings of the query terms).
-- Hybrid/vector queries take ~40 ms here, almost all of it **embedding the query** with the transformer, not searching. This is why the LRU cache matters: a repeated question skips both steps.
+- Hybrid/vector queries take ~40-50 ms here, almost all of it **embedding the query** with the transformer, not searching. This is why the LRU cache matters: a repeated question skips both steps.

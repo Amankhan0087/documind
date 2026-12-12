@@ -137,7 +137,7 @@ The script measures Recall@k and MRR for BM25 vs vector vs hybrid retrieval on 2
 
 Headline findings (MiniLM embeddings, sample corpus):
 
-- The custom vector store returns **identical top-10 results to FAISS** `IndexFlatIP`, but is 2–6x slower because the top-k loop runs in Python.
+- The custom vector store returns **identical top-10 results to FAISS** `IndexFlatIP`, but is roughly 5–10x slower because the top-k loop runs in Python.
 - All retrieval modes reach Recall@1 = 1.00 on the small sample set, so it does not separate them; with the offline hashing embedder hybrid (0.95) beats vector-only (0.86). A harder, paraphrased evaluation set is the next step.
 
 ## Limitations
