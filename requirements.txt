@@ -9,6 +9,3 @@ pytest>=8.0
 ruff>=0.5
 # Optional, only for the benchmark comparison against FAISS:
 # faiss-cpu>=1.8
-# Optional, only for documind.evaluation.analysis:
-# matplotlib
-# xgboost
