@@ -11,3 +11,8 @@ build/
 dist/
 .streamlit/secrets.toml
 .DS_Store
+
+# Local tooling
+.claude/
+.vscode/
+PROJECT_SPEC.md
