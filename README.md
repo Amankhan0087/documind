@@ -207,6 +207,7 @@ Headline findings (MiniLM embeddings, sample corpus):
 - Streaming responses
 - Stronger prompt-injection defences for uploaded content
 
-## Author
+## Authors
 
-Designed and developed by **Aman Khan** ([@Amankhan0087](https://github.com/Amankhan0087)).
+- **Aman Khan** ([@Amankhan0087](https://github.com/Amankhan0087)), designed and developed the project
+- **Shahzaib Ansari** ([@shahzaibansari5670-jpg](https://github.com/shahzaibansari5670-jpg)), team member
